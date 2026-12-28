@@ -3,6 +3,8 @@ import streamlit as st
 import pandas as pd
 from pathlib import Path
 from visualization import display_results
+from llm import generate_sql
+from database import execute_query, get_table_columns
 
 # Page configuration
 st.set_page_config(
@@ -87,18 +89,28 @@ question = st.text_input(
     "Enter your question",
     placeholder="Example: Which product has the highest sales?"
 )
-
 if st.button("Ask AI Assistant"):
-
     if question.strip():
+        try:
+            with st.spinner("AI is generating SQL..."):
+                columns = get_table_columns()
+                table_schema = ", ".join(columns)
 
-        st.info(
-            "AI integration will be connected later. "
-            "For now, test the SQL execution functionality."
-        )
+                sql_query = generate_sql(question, table_schema)
+
+            st.subheader("Generated SQL")
+            st.code(sql_query, language="sql")
+
+            with st.spinner("Executing SQL query..."):
+                result = execute_query(sql_query)
+
+            st.success("Query executed successfully!")
+            display_results(result)
+
+        except Exception as e:
+            st.error(f"Error: {e}")
 
     else:
-
         st.warning("Please enter a question.")
 
 # Manual SQL testing section
